@@ -12,9 +12,21 @@ Tested on a Retroid Pocket 6 (Snapdragon 8 Gen 2, Adreno 740) with ArmadaOS 2026
 | XMA sound decoder | builds and opens on the console; no game audio decoded yet |
 | Runtime | 20 of 28 units compile unchanged; the other 8 need headers the builder makes from the discs |
 | Host tools and shader translators | build on x86-64 Linux; a hand-made shader passes the whole chain |
-| Game code from the discs | **not done** |
+| Reading the discs | works: the supported disc release is recognised, its executable decoded as expected |
+| Translating the game's PowerPC code to C++ | works on the PC **and on the console itself** (12 seconds), with byte-identical results |
+| Translating the game's shaders | in progress |
+| Compiling the translated code for ARM64 Linux | **not done** |
 | First start of the game | **not done** |
-| Simple installer, Steam entry, Flatpak (without the game) | planned |
+| One Flatpak that does everything on the console | planned, see below |
+
+## The plan: everything on the console
+
+One Flatpak for handhelds that run ArmadaOS. You copy your two disc images to the console (a microSD card is a good place), open FiveDeck,
+pick the discs and the language, and press Install. The console translates and compiles the game from your discs; no PC is needed. The setup
+screen goes away only after the installation is complete and checked. If something fails it stays, says what is wrong and continues from
+where it stopped. The Flatpak will contain no game files.
+
+None of this can be downloaded yet.
 
 ## How it works
 
@@ -24,7 +36,7 @@ window surface into an SDL one. So the runtime's sources stay as they are. `src/
 
 ## Build what exists today
 
-On an x86-64 Linux PC with `podman`, `curl` and `unzip`, and about 10 GB free:
+These steps are for developers, on an x86-64 Linux PC with `podman`, `curl` and `unzip`, and about 10 GB free:
 
 ```
 git clone https://github.com/Boboetto/FiveDeck.git

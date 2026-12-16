@@ -5,8 +5,8 @@
 **A fork of [FivePocket](https://github.com/marcm0de/FivePocket) for handheld consoles with ArmadaOS (ARM64 Linux), such as the
 Retroid Pocket 6.** FiveDeck runs your own Xbox 360 copy of a 2013 open-world game, translated on your own computer from your own discs.
 
-> **In development: the game does not start yet.** The window, Vulkan, audio and controller layer and the build tools for Linux work; the
-> game code has not been built or run on Linux so far. There is no download to install. Status and build steps:
+> **In development: the game does not start yet, and there is nothing to install.** The window, Vulkan and audio layer works on a Retroid
+> Pocket 6, and the console can already translate the game's code from the discs by itself. Compiling and starting it come next. Status and build steps:
 > **[linux/README.md](linux/README.md)**.
 
 > **No game is included, and you need your own two discs.** Nothing here comes from the game, and nothing you build from your discs may be
