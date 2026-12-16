@@ -2,7 +2,7 @@
 <h1 align="center">FiveDeck</h1>
 <p align="center"><strong>Your own Xbox 360 copy of a 2013 open-world game, running natively on ArmadaOS handhelds.</strong></p>
 
-> **In development. The game does not start yet, and there is nothing to install.**
+> **In development. The game starts and plays on the test console, but there is nothing to install yet.**
 
 FiveDeck translates the game from your own two discs into a native ARM64 Linux program. It is not an emulator. No game files are included, and
 they never will be: you need your own Disc 1 (Install) and Disc 2 (Play).
@@ -31,13 +31,15 @@ Tested on a Retroid Pocket 6 (Snapdragon 8 Gen 2) with ArmadaOS.
 
 | | |
 |---|---|
-| Fullscreen Vulkan picture at 1080p | works, with a test picture |
-| Audio output | works, with a test tone |
-| Built-in controller | recognised, buttons not tested yet |
+| The game | starts and plays from the beginning of the story, 25 to 60 fps; drops and short freezes are being worked on |
+| Launcher | story, local online, free mode and all of FivePocket's picture, frame rate and world settings |
+| Audio output, built-in controller | work |
 | Reading the discs and translating the game's code | works on the console, identical to the PC's result |
 | Translating the game's shaders | the console's tools give the PC's results on a sample |
-| Compiling the translated game | in progress |
-| First start, installer, Flatpak | not done yet |
+| Compiling the translated game | works on a PC; on the console not yet |
+| Installer, Flatpak | not done yet |
+
+Local online and free mode start from a copy of your story saves, so they open after the story's first save.
 
 Other ArmadaOS handhelds are untested. Details and build steps for developers: [linux/README.md](linux/README.md).
 

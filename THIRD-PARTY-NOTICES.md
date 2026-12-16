@@ -6,6 +6,12 @@ download carries the texts for what is inside it in its own `LICENSES/` folder.
 
 Nothing listed here is the game. The game's code and data come only from the player's own discs.
 
+## FiveDeck launcher
+
+| Part | Where | Terms | Text |
+|---|---|---|---|
+| Noto Sans ExtraCondensed Black Italic, Condensed SemiBold (The Noto Project Authors) | `linux/assets/` | SIL Open Font License 1.1 | `LICENSES/OFL-1.1-Noto-Sans.txt` |
+
 ## 1. Android app (FivePocket, FivePocket Thor Edition APK)
 
 | Part | Where | Terms | Text |

@@ -43,6 +43,7 @@ FivePocket also stands on:
   and the GNU binutils PowerPC disassembler, inside the translators;
 - **MoltenVK** (iOS), the **Android NDK** runtime, **LLVM** and **MinGW-w64** runtimes, **CPython** (Windows builder);
 - **Nunito Sans** (The Nunito Sans Project Authors), the user-interface font, under the SIL Open Font License 1.1.
+- **Noto Sans** (The Noto Project Authors), the fonts of FiveDeck's launcher, under the SIL Open Font License 1.1.
 
 The full list with terms is in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 

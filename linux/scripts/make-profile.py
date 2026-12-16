@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """In the container: FivePocket's own disc profile without its two Android-only stages (decoder and library), which FiveDeck builds itself,
-and the folder the profile calls the NDK, holding this container's glslc and spirv-val."""
-import json, os, shutil
+which looks for its shader tools in /work/ndk, where build-glslc.sh puts them."""
+import json
 from pathlib import Path
 B = Path('/work/downloads-1.3.0/builder/FivePocket-Builder-1.3.0-windows-x64/builder/local-analysis/builder/single-screen')
-tools = Path('/work/ndk/shader-tools/linux-x86_64'); tools.mkdir(parents=True, exist_ok=True)
-for name in ('glslc', 'spirv-val'): shutil.copy(os.path.realpath(shutil.which(name)), tools / name)
+assert Path('/work/ndk/shader-tools/linux-x86_64/glslc').is_file(), 'run build-glslc.sh first'
 p = json.loads((B / 'profile-fivepocket-v1974-3n-ui-next.json').read_text())
 gone = {'xma-decoder', 'compile-link'}
 p['id'] = 'fivedeck-linux'
 p['stages'] = [s for s in p['stages'] if s['id'] not in gone]
+# the two stages that depend on the exact glslc go last: everything else is done whatever they say
+p['stages'].sort(key=lambda s: s['id'] in ('boot-shaders', 'native-packs'))
 p['prerequisites'] = [r for r in p['prerequisites'] if r['id'] != 'ndk-clang']
 # the library is FiveDeck's own build, handed in after the other stages (the keys of those do not depend on it)
 library = Path('/work/linux-build/libgame.so')
