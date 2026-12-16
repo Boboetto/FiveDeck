@@ -1,4 +1,4 @@
-# FiveDeck: FivePocket on ArmadaOS (ARM64 Linux)
+# FiveDeck for developers
 
 ## Status (2026-12-16)
 
@@ -14,19 +14,10 @@ Tested on a Retroid Pocket 6 (Snapdragon 8 Gen 2, Adreno 740) with ArmadaOS 2026
 | Host tools and shader translators | build on x86-64 Linux; a hand-made shader passes the whole chain |
 | Reading the discs | works: the supported disc release is recognised, its executable decoded as expected |
 | Translating the game's PowerPC code to C++ | works on the PC **and on the console itself** (12 seconds), with byte-identical results |
-| Translating the game's shaders | in progress |
+| Translating the game's shaders | works on the PC; on the console a sample gives identical results |
 | Compiling the translated code for ARM64 Linux | **not done** |
 | First start of the game | **not done** |
 | One Flatpak that does everything on the console | planned, see below |
-
-## The plan: everything on the console
-
-One Flatpak for handhelds that run ArmadaOS. You copy your two disc images to the console (a microSD card is a good place), open FiveDeck,
-pick the discs and the language, and press Install. The console translates and compiles the game from your discs; no PC is needed. The setup
-screen goes away only after the installation is complete and checked. If something fails it stays, says what is wrong and continues from
-where it stopped. The Flatpak will contain no game files.
-
-None of this can be downloaded yet.
 
 ## How it works
 

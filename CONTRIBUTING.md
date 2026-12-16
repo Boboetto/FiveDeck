@@ -8,7 +8,7 @@ Thank you for helping. Three rules come before everything else:
 2. **No keys or personal details.** No console keys, signing keys, tokens, home folder paths, device serials or
    private network addresses.
 3. **No game names in product names.** Apps, app labels, downloads, folders and anything the player sees use
-   FivePocket names. Internal source files may keep a descriptive name (`tools/release/scan_names.py` says exactly
+   FiveDeck names. Internal source files may keep a descriptive name (`tools/release/scan_names.py` says exactly
    what is checked).
 
 Before a pull request, run:
@@ -26,7 +26,7 @@ python3 tools/release/taint_scan.py --published <changed files> --retail <your d
 
 ## Code
 
-- C++20 for native code, Java 17 for the Android app, Python 3.12 for tools.
+- C++20 for native code, Python 3 for tools, POSIX shell for scripts.
 - Keep the style of the file you are editing. New files carry `SPDX-License-Identifier: GPL-3.0-or-later` unless they
   adapt code under another licence, which then must be named in the file and in THIRD-PARTY-NOTICES.md.
 - Add a host test that fails without your change when you fix a bug.
@@ -44,4 +44,4 @@ device you use and what you did before the problem, and add the log:
   entry with the app's name; otherwise a description and a screenshot.
 
 **Never attach built files**: disc images, bundles, the `.apk`/`.ipa` you built, the app's game folder, caches,
-saves or memory dumps. Details: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md#logs).
+saves or memory dumps.
