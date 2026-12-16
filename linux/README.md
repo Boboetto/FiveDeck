@@ -7,17 +7,17 @@ Tested on a Retroid Pocket 6 (Snapdragon 8 Gen 2, Adreno 740) with ArmadaOS 2026
 | Part | State |
 |---|---|
 | Window and Vulkan presentation | works on the console: 1920x1080, about 115 pictures per second of a plain colour |
-| Audio output | works on the console: steady 48 kHz, no gaps in a 15 second test |
-| Controller | recognised; the button mapping is not tested yet |
-| XMA sound decoder | builds and opens on the console; no game audio decoded yet |
-| Runtime | 20 of 28 units compile unchanged; the other 8 need headers the builder makes from the discs |
-| Host tools and shader translators | build on x86-64 Linux; a hand-made shader passes the whole chain |
-| Reading the discs | works: the supported disc release is recognised, its executable decoded as expected |
-| Translating the game's PowerPC code to C++ | works on the PC **and on the console itself** (12 seconds), with byte-identical results |
-| Translating the game's shaders | works on the PC; on the console a sample gives identical results |
-| Compiling the translated code for ARM64 Linux | **not done** |
-| First start of the game | **not done** |
-| One Flatpak that does everything on the console | planned, see below |
+| Audio output | works on the console: steady 48 kHz |
+| Controller | works (Xbox Series target of InputPlumber) |
+| XMA sound decoder | works in the game |
+| Host tools and shader translators | build on x86-64 and ARM64 Linux |
+| Reading the discs, translating the PowerPC code | works on the PC **and on the console itself** (12 seconds), with byte-identical results |
+| Translating the game's shaders | works on the PC, same pack as FivePocket's; on the console a sample gives identical results |
+| Compiling the translated code for ARM64 Linux | works on the PC (404 units, `scripts/compile-game.py`); on the console not yet |
+| Installing the game's data on the console | works (`scripts/install-data.py`, resumable, checked by SHA-256) |
+| First start of the game | **works**: the story plays from its beginning, 25 to 60 fps, limited by the GPU in heavy scenes |
+| Launcher | works: modes and settings. Local online and free mode need a story save first |
+| One Flatpak that does everything on the console | planned |
 
 ## How it works
 

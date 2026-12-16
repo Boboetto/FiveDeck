@@ -2,6 +2,7 @@
 // fivepocket-linux: opens a window, hands it with the controller and the Vulkan loader to the game library and runs it.
 //   fivepocket-linux --selftest [SECONDS]            window + Vulkan + audio + controller, no game needed
 //   fivepocket-linux FILES_DIR RUN_ID LIBRARY        the game: FILES_DIR/private-trace/run-RUN_ID/arguments.bin
+#include "home.h"
 #include "private_trace_api.h"
 #include "private_trace_arguments.h"
 #include <aaudio/AAudio.h>
@@ -17,12 +18,15 @@
 #include <dlfcn.h>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 
 int runSelfTest(ANativeWindow& window, void* vulkan, double seconds); // selftest.cpp
+int runScene(ANativeWindow& window, void* vulkan, double seconds, float shade, Overlay* overlay); // scene.cpp
 
 namespace {
 ANativeWindow window;
@@ -91,7 +95,7 @@ void updateSize() {
     if (SDL_GetWindowSizeInPixels(window.sdl, &w, &h)) { window.width = w; window.height = h; }
 }
 
-int runGame(const std::string& files, const std::string& id, const std::string& path, void* vulkan) {
+int runGame(const std::string& files, const std::string& id, const std::string& path, void* vulkan, int mode) {
     const std::string root = files + "/private-trace";
     std::ifstream in(root + "/run-" + id + "/arguments.bin", std::ios::binary);
     const std::vector<char> bytes((std::istreambuf_iterator<char>(in)), {});
@@ -105,6 +109,10 @@ int runGame(const std::string& files, const std::string& id, const std::string& 
     if (auto offer = reinterpret_cast<int (*)(void*)>(dlsym(library, "recomp_vk_loader_v1")); !offer || offer(vulkan) != 1) {
         std::fprintf(stderr, "the game library did not take the Vulkan loader\n");
         return 2;
+    }
+    if (mode) { // 0 story (never asked: the library's default), 1 sandbox, 3 online on this console only
+        const auto play = reinterpret_cast<int (*)(int)>(dlsym(library, "recomp_play_mode_v1"));
+        if (!play || play(mode) != 0) { std::fprintf(stderr, "the game library refuses this play mode\n"); return 2; }
     }
     const auto entry = reinterpret_cast<decltype(&recomp_run_private_trace_v6)>(dlsym(library, "recomp_run_private_trace_v6"));
     if (!entry) { std::fprintf(stderr, "recomp_run_private_trace_v6 is missing\n"); return 2; }
@@ -128,10 +136,16 @@ int runGame(const std::string& files, const std::string& id, const std::string& 
 
 int main(int argc, char** argv) {
     const bool selfTest = argc >= 2 && !std::strcmp(argv[1], "--selftest");
-    if (!selfTest && argc != 4) {
-        std::fprintf(stderr, "usage: %s --selftest [SECONDS] | FILES_DIR RUN_ID LIBRARY\n", argv[0]);
+    const bool scene = argc >= 2 && !std::strcmp(argv[1], "--scene");
+    if (!selfTest && !scene && argc != 4 && argc != 5) {
+        std::fprintf(stderr, "usage: %s --selftest [SECONDS] | FILES_DIR RUN_ID LIBRARY [story|sandbox|online]\n", argv[0]);
         return 2;
     }
+    const char* modeName = !selfTest && !scene && argc == 5 ? argv[4] : "story";
+    const int mode = !std::strcmp(modeName, "story") ? 0 : !std::strcmp(modeName, "sandbox") ? 1 : !std::strcmp(modeName, "online") ? 3 : !std::strcmp(modeName, "menu") ? 0 : -1;
+    if (mode < 0) { std::fprintf(stderr, "unknown play mode: %s\n", modeName); return 2; }
+    if (mode && !hasStorySave(argv[1])) { std::fprintf(stderr, "%s needs a story save to start from: play the story until its first save\n", modeName); return 3; }
+    const bool launcher = argc == 5 && !std::strcmp(modeName, "menu"); // FILES_DIR RUN_ID LIBRARY menu: the home screen, which then starts the game
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "512"); // the runtime keeps about 2048 frames queued: four periods
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) { std::fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
@@ -155,9 +169,11 @@ int main(int argc, char** argv) {
     void* vulkan = dlopen(shim.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!vulkan) { std::fprintf(stderr, "Vulkan shim: %s\n", dlerror()); return 1; }
 
+    Overlay overlay; std::unique_ptr<Home> home;
+    if (launcher) { home = std::make_unique<Home>(argv[1], std::string(base ? base : "./") + "../assets", overlay); if (!home->ready()) return 1; }
     std::thread worker([&] {
-        result = selfTest ? runSelfTest(window, vulkan, argc >= 3 ? std::atof(argv[2]) : 5.0)
-                          : runGame(argv[1], argv[2], argv[3], vulkan);
+        result = scene ? runScene(window, vulkan, argc >= 3 ? std::atof(argv[2]) : 10.0, argc >= 4 ? float(std::atof(argv[3])) : 1.0f, nullptr) : launcher ? runScene(window, vulkan, 1e9, 1.0f, &overlay) : selfTest ? runSelfTest(window, vulkan, argc >= 3 ? std::atof(argv[2]) : 5.0)
+                          : runGame(argv[1], argv[2], argv[3], vulkan, mode);
         finished = true;
     });
     pad.log = selfTest;
@@ -173,15 +189,24 @@ int main(int argc, char** argv) {
                 SDL_CloseGamepad(active);
                 active = nullptr;
             } else if (e.type == SDL_EVENT_QUIT) {
+                // Closed by the player, not by a driver that failed: the next start may use the saved pipelines (runtime/pipeline_cache_store.h, GUARD)
+                if (!selfTest && !scene && !home) SDL_RemovePath((std::string(argv[1]) + "/private-trace/pipeline-cache.loading").c_str());
                 std::fflush(nullptr);
                 std::_Exit(0); // the library runs one game per process and has no stop call; Android ends the process too
             }
+            if (home) home->event(e);
             pad.refresh(active);
         }
     }
     worker.join();
     if (active) SDL_CloseGamepad(active);
-    if (selfTest) { SDL_DestroyWindow(window.sdl); SDL_Quit(); return result; }
+    if (home) {
+        const std::string choice = home->choice(); home.reset(); SDL_DestroyWindow(window.sdl); SDL_Quit();
+        if (result != 0 || choice.empty() || choice == "exit") return result;
+        argv[4] = const_cast<char*>(choice.c_str()); execv("/proc/self/exe", argv); // a fresh process: the library runs one game per process
+        std::perror("restart"); return 1;
+    }
+    if (selfTest || scene) { SDL_DestroyWindow(window.sdl); SDL_Quit(); return result; }
     std::fprintf(stderr, "the game library returned %d\n", result.load());
     std::fflush(nullptr);
     std::_Exit(result); // (its threads may still hold the window)

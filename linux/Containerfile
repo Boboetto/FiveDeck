@@ -6,7 +6,7 @@ RUN dnf -y install cpio && dnf clean all
 RUN set -e; mkdir -p /rpms /sysroot/usr/bin /sysroot/usr/sbin /sysroot/usr/lib /sysroot/usr/lib64; \
     for d in bin sbin lib lib64; do ln -s usr/$d /sysroot/$d; done; \
     dnf -y --forcearch=aarch64 --releasever=44 --setopt=install_weak_deps=False download --resolve --alldeps --arch=aarch64 --arch=noarch --destdir=/rpms \
-        glibc-devel libstdc++-devel gcc libgcc kernel-headers SDL3-devel vulkan-loader-devel vulkan-headers; \
+        glibc-devel libstdc++-devel gcc libgcc kernel-headers SDL3-devel SDL3_ttf-devel vulkan-loader-devel vulkan-headers; \
     cd /sysroot; for r in /rpms/*.rpm; do case "$r" in /rpms/filesystem-*) continue;; esac; rpm2cpio "$r" > /tmp/p.cpio; cpio -idmu --quiet --no-absolute-filenames < /tmp/p.cpio; done; \
     rm -rf /rpms /tmp/p.cpio; \
     test -e /sysroot/usr/lib64/libSDL3.so; test -e /sysroot/usr/lib64/libvulkan.so; test -e /sysroot/usr/lib64/libc.so; test -e /sysroot/usr/include/vulkan/vulkan.h; ls /sysroot/usr/lib/gcc/aarch64-redhat-linux/*/libgcc.a

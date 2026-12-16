@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# fivedeck [story|sandbox|online]: opens the home screen, or starts the installed game in that mode. The console's power profile is left as the player set it.
+app=$HOME/.local/share/fivedeck; F=$(realpath "$app/files")
+exec 9>"$app/lock"; flock -n 9 || { echo "FiveDeck is already running"; exit 1; }
+[ -f "$app/last-run.log" ] && mv "$app/last-run.log" "$app/previous-run.log"
+ulimit -c 0
+exec "$app/bin/fivepocket-linux" "$F" "$(cat "$F/settings/run-id.txt")" "$F/private-trace/private-trace-live.so" "${1:-menu}" > "$app/last-run.log" 2>&1

@@ -13,7 +13,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 ap = argparse.ArgumentParser()
 ap.add_argument('--game', type=Path, required=True); ap.add_argument('--output', type=Path, required=True)
-ap.add_argument('--jobs', type=int, default=os.cpu_count() or 4); ap.add_argument('--only', nargs='*')
+ap.add_argument('--jobs', type=int, default=os.cpu_count() or 4); ap.add_argument('--only', nargs='*'); ap.add_argument('--chunks', action='store_true', help="only the translated game code: it needs no native shader packs")
 ap.add_argument('--builder', type=Path, default=Path('/work/downloads-1.3.0/builder/FivePocket-Builder-1.3.0-windows-x64/builder'))
 ap.add_argument('--port', type=Path, default=Path('/repo/linux')); ap.add_argument('--xma', type=Path, default=Path('/work/build/xma'))
 ap.add_argument('--compat', type=Path, default=Path('/work/build/arm64/libfivepocket_compat.a')); ap.add_argument('--sysroot', default='/sysroot')
@@ -32,6 +32,7 @@ stages = [('stage:recipe', G / 'recipe/chunks'), ('stage:codegen', G / 'codegen/
           ('stage:xma', a.xma), ('stage:fixes', G / 'shader-fixes')]
 given = [('supplied:cor02', B / 'tools/own_disc/xma_decoder/cor02'), ('supplied:runtime', supplied / 'runtime-sources'),
          ('supplied:exports', supplied / 'private_trace.exports'), ('supplied:context', supplied / 'ppc_context.h')]
+if a.chunks: later |= {rel[len(FROZEN) + 1:] for rel in manifest['inputs'] if rel.startswith(FROZEN + '/native-packs/')}
 origins = portable_compile.lay_out(manifest, FROZEN, G, stages, given, later)
 print(len(origins), 'inputs in place, every one with the expected SHA-256', flush=True)
 tr = replay_build.Translator(manifest, str(B), '/usr', [(FROZEN, str(G))])
@@ -46,7 +47,7 @@ def command(u):
     return [words[0], *TARGET, *own, *words[1:], '-w']
 state_file = G / 'linux-compile.json'
 state = json.loads(state_file.read_text()) if state_file.is_file() else {}
-units = sorted((u for u in manifest['units'] if not a.only or u['name'] in a.only), key=lambda u: -(u.get('seconds_here') or 0))
+units = sorted((u for u in manifest['units'] if (not a.only or u['name'] in a.only) and (not a.chunks or u['kind'] == 'chunk')), key=lambda u: -(u.get('seconds_here') or 0))
 cwd = tr.word(manifest['cwd']); os.makedirs(cwd, exist_ok=True)
 compat = hashlib.sha256(b''.join(p.read_bytes() for p in sorted((a.port / 'compat/include').rglob('*.h')))).hexdigest()
 def build(u):
@@ -66,7 +67,7 @@ with ThreadPoolExecutor(a.jobs) as pool:
             state[name] = key; tmp = state_file.with_suffix('.tmp'); tmp.write_text(json.dumps(state)); tmp.replace(state_file)
         if n % 10 == 0 or n == len(units): print(f'COMPILE {n}/{len(units)} {time.time() - t0:.0f}s', flush=True)
 if bad: sys.exit(f'{len(bad)} units failed')
-if a.only: sys.exit(0)
+if a.only or a.chunks: sys.exit(0)
 objects = sorted(Path(tr.word(next(u['object'] for u in manifest['units'] if u['name'] == 'trace_runner.cpp'))).parent.glob('*.o'))
 text, hooked = compile_rehearsal.redirect_script(shutil.which('llvm-nm'), objects)
 (G / 'compile/redirect.ld').write_text(text)
