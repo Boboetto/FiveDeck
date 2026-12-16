@@ -1,3 +1,25 @@
+<p align="center"><img src="linux/icon/icon.png" width="160" alt="FiveDeck icon: a large V before a sunset with palm trees"></p>
+
+# FiveDeck
+
+**A fork of [FivePocket](https://github.com/marcm0de/FivePocket) for handheld consoles with ArmadaOS (ARM64 Linux), such as the
+Retroid Pocket 6.** FiveDeck runs your own Xbox 360 copy of a 2013 open-world game, translated on your own computer from your own discs.
+
+> **In development: the game does not start yet.** The window, Vulkan, audio and controller layer and the build tools for Linux work; the
+> game code has not been built or run on Linux so far. There is no download to install. Status and build steps:
+> **[linux/README.md](linux/README.md)**.
+
+> **No game is included, and you need your own two discs.** Nothing here comes from the game, and nothing you build from your discs may be
+> shared. See [LEGAL.md](LEGAL.md).
+
+FiveDeck is an independent fan project, not affiliated with or endorsed by FivePocket's author, ArmadaOS, Retroid, or the game's publisher or
+developer. It is free and licensed GPL-3.0-or-later, as FivePocket is. FiveDeck's changes are the `linux/` folder and this introduction; please
+report problems with them here, not to FivePocket.
+
+---
+
+*Below is FivePocket's own README, unchanged. Its downloads are for Android and iOS.*
+
 # FivePocket
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](COPYING)
