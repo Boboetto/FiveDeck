@@ -1,5 +1,8 @@
 # Legal
 
+FiveDeck keeps the rules of FivePocket, the project it is forked from. Where this page says FivePocket, the same holds for FiveDeck. FiveDeck
+has no Android or iOS app.
+
 This page is not legal advice. It states what the FivePocket project does and what it asks of everyone who uses or
 forks it.
 
@@ -45,7 +48,7 @@ publish any of it:
 | saves | game data |
 | logs that contain memory dumps | parts of the game's memory |
 
-Ordinary logs are fine to share (see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)). Screenshots and
+Ordinary logs are fine to share. Screenshots and
 videos of your own play are your own captures.
 
 ## Keys

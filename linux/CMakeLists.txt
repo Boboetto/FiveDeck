@@ -3,7 +3,6 @@ cmake_minimum_required(VERSION 3.24)
 project(FivePocketLinux LANGUAGES CXX)
 # The unpacked official builder folder (the one with release.json): runtime headers come from there, unchanged.
 set(BUILDER_DIR "" CACHE PATH "unpacked FivePocket builder folder")
-get_filename_component(FIVEPOCKET_SOURCE_DIR "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 if(NOT EXISTS "${BUILDER_DIR}/release.json")
   message(FATAL_ERROR "set BUILDER_DIR")
 endif()
@@ -22,7 +21,6 @@ target_include_directories(fivepocket_vk PRIVATE compat/include)
 # --no-as-needed: libvulkan must stay a dependency, dlsym on this library's handle looks the other functions up there
 target_link_libraries(fivepocket_vk PRIVATE SDL3::SDL3 "-Wl,--no-as-needed" Vulkan::Vulkan ${CMAKE_DL_LIBS})
 add_executable(fivepocket-linux src/main.cpp src/selftest.cpp)
-target_include_directories(fivepocket-linux PRIVATE "${BUILDER_DIR}/tools/host_guest_trace" "${BUILDER_DIR}/android/app/src/main/cpp"
-  "${FIVEPOCKET_SOURCE_DIR}/editions/thor-edition/tools/host_guest_trace")
+target_include_directories(fivepocket-linux PRIVATE "${BUILDER_DIR}/tools/host_guest_trace" "${BUILDER_DIR}/android/app/src/main/cpp" include)
 target_compile_options(fivepocket-linux PRIVATE -Wall -Wextra)
 target_link_libraries(fivepocket-linux PRIVATE fivepocket_compat Vulkan::Headers Threads::Threads ${CMAKE_DL_LIBS})

@@ -1,5 +1,8 @@
 # Credits
 
+FiveDeck is a fork of [FivePocket](https://github.com/marcm0de/FivePocket) by marcm0de and the FivePocket contributors. The rest of this page is
+FivePocket's own list of where its work comes from.
+
 ## Where FivePocket comes from
 
 FivePocket began as a fork of **SanRecomp** by Prince Ozordi (first commit 2026-01-02), an unfinished static
@@ -22,6 +25,9 @@ for Android and iOS: the Android app, the renderer, the builder and the release 
   code was removed; an Android app, a Vulkan renderer for the translated shaders, a disc-to-device builder for macOS
   and Windows, an iOS and Duo app built on the player's Mac, and release checks were written.
 - 2026-11-05: first public source tree made from an allowlisted export; no upstream history is included.
+
+- 2026-12: modified by Boboetto for FiveDeck: ARM64 Linux support in `linux/`; FivePocket's Android and iOS apps, editions, packaging
+  and guides removed; documents rewritten.
 
 Any file that still carries upstream code keeps its upstream copyright and licence notices.
 
