@@ -1,0 +1,188 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// fivepocket-linux: opens a window, hands it with the controller and the Vulkan loader to the game library and runs it.
+//   fivepocket-linux --selftest [SECONDS]            window + Vulkan + audio + controller, no game needed
+//   fivepocket-linux FILES_DIR RUN_ID LIBRARY        the game: FILES_DIR/private-trace/run-RUN_ID/arguments.bin
+#include "private_trace_api.h"
+#include "private_trace_arguments.h"
+#include <aaudio/AAudio.h>
+#include <android/native_window.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
+#include <SDL3/SDL_vulkan.h>
+#include <atomic>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <dlfcn.h>
+#include <fstream>
+#include <iterator>
+#include <mutex>
+#include <string>
+#include <thread>
+#include <vector>
+
+int runSelfTest(ANativeWindow& window, void* vulkan, double seconds); // selftest.cpp
+
+namespace {
+ANativeWindow window;
+std::atomic<bool> finished{false};
+std::atomic<int> result{0};
+
+// The controller: written by the event thread, read by guest threads.
+class Pad {
+public:
+    bool log = false; // --selftest: prints every button change
+    void refresh(SDL_Gamepad* pad) {
+        recomp::input::GamepadState now;
+        if (pad) {
+            static constexpr struct { SDL_GamepadButton from; unsigned to; } Map[] = {
+                {SDL_GAMEPAD_BUTTON_DPAD_UP, 0x0001}, {SDL_GAMEPAD_BUTTON_DPAD_DOWN, 0x0002}, {SDL_GAMEPAD_BUTTON_DPAD_LEFT, 0x0004},
+                {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, 0x0008}, {SDL_GAMEPAD_BUTTON_START, 0x0010}, {SDL_GAMEPAD_BUTTON_BACK, 0x0020},
+                {SDL_GAMEPAD_BUTTON_LEFT_STICK, 0x0040}, {SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0x0080},
+                {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, 0x0100}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, 0x0200},
+                {SDL_GAMEPAD_BUTTON_SOUTH, 0x1000}, {SDL_GAMEPAD_BUTTON_EAST, 0x2000}, {SDL_GAMEPAD_BUTTON_WEST, 0x4000},
+                {SDL_GAMEPAD_BUTTON_NORTH, 0x8000}};
+            unsigned buttons = 0;
+            for (const auto& b : Map) if (SDL_GetGamepadButton(pad, b.from)) buttons |= b.to;
+            now.buttons = std::uint16_t(buttons);
+            const auto trigger = [&](SDL_GamepadAxis a) { return std::uint8_t(std::max<int>(SDL_GetGamepadAxis(pad, a), 0) * 255 / 32767); };
+            now.leftTrigger = trigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER);
+            now.rightTrigger = trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER);
+            now.leftX = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX);
+            now.rightX = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTX);
+            now.leftY = std::int16_t(~SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY)); // SDL: down is positive; Xbox: up is
+            now.rightY = std::int16_t(~SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY));
+        }
+        std::lock_guard guard(lock_);
+        now.packet = state_.packet;
+        if (std::memcmp(&now, &state_, sizeof now) || connected_ != (pad != nullptr)) ++now.packet;
+        if (log && now.packet != state_.packet && now.buttons != state_.buttons)
+            std::fprintf(stderr, "buttons=%04x LT=%u RT=%u L=%d,%d R=%d,%d\n", now.buttons, now.leftTrigger, now.rightTrigger,
+                         now.leftX, now.leftY, now.rightX, now.rightY);
+        state_ = now;
+        connected_ = pad != nullptr;
+    }
+    int read(std::uint32_t user, recomp::input::GamepadState* out) {
+        if (!out) return -1;
+        std::lock_guard guard(lock_);
+        if (user != 0 || !connected_) return 0;
+        *out = state_;
+        return 1;
+    }
+    int capabilities(std::uint32_t user, recomp::input::GamepadState* out) {
+        if (!out) return -1;
+        std::lock_guard guard(lock_);
+        if (user != 0 || !connected_) return 0;
+        *out = {};
+        out->buttons = 0xF3FF;
+        out->leftTrigger = out->rightTrigger = 255;
+        out->leftX = out->leftY = out->rightX = out->rightY = 32767;
+        return 1;
+    }
+private:
+    std::mutex lock_;
+    recomp::input::GamepadState state_;
+    bool connected_ = false;
+} pad;
+
+void updateSize() {
+    int w = 0, h = 0;
+    if (SDL_GetWindowSizeInPixels(window.sdl, &w, &h)) { window.width = w; window.height = h; }
+}
+
+int runGame(const std::string& files, const std::string& id, const std::string& path, void* vulkan) {
+    const std::string root = files + "/private-trace";
+    std::ifstream in(root + "/run-" + id + "/arguments.bin", std::ios::binary);
+    const std::vector<char> bytes((std::istreambuf_iterator<char>(in)), {});
+    std::vector<std::string> arguments;
+    if (!recomp::private_trace::parseArguments(reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size(), root, id, arguments)) {
+        std::fprintf(stderr, "arguments.bin refused (missing, or not in the loader's form)\n");
+        return 2;
+    }
+    void* library = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!library) { std::fprintf(stderr, "game library: %s\n", dlerror()); return 2; }
+    if (auto offer = reinterpret_cast<int (*)(void*)>(dlsym(library, "recomp_vk_loader_v1")); !offer || offer(vulkan) != 1) {
+        std::fprintf(stderr, "the game library did not take the Vulkan loader\n");
+        return 2;
+    }
+    const auto entry = reinterpret_cast<decltype(&recomp_run_private_trace_v6)>(dlsym(library, "recomp_run_private_trace_v6"));
+    if (!entry) { std::fprintf(stderr, "recomp_run_private_trace_v6 is missing\n"); return 2; }
+    std::vector<char*> argv;
+    for (auto& a : arguments) argv.push_back(a.data());
+    argv.push_back(nullptr);
+    RecompPrivateTraceCallbacksV6 c{};
+    c.structureBytes = sizeof c; c.version = 6;
+    c.input.structureBytes = sizeof c.input; c.input.version = 5;
+    c.input.display.structureBytes = sizeof c.input.display; c.input.display.version = 4;
+    // The slow path (pictures through the CPU) is not offered: direct present must be on (diag-direct-present).
+    c.input.display.orderedRgba = [](void*, std::uint32_t, const std::uint8_t*, std::uint32_t, std::uint32_t, std::uint32_t) noexcept { return 0; };
+    c.input.gamepadState = [](void*, std::uint32_t user, recomp::input::GamepadState* s) noexcept { return pad.read(user, s); };
+    c.input.gamepadCapabilities = [](void*, std::uint32_t user, recomp::input::GamepadState* s) noexcept { return pad.capabilities(user, s); };
+    c.acquireWindow = [](void*, std::uint64_t* generation) noexcept { if (generation) *generation = 1; return &window; };
+    c.releaseWindow = [](void*, ANativeWindow*) noexcept {};
+    c.windowGeneration = [](void*) noexcept { return std::uint64_t(1); };
+    return entry(int(arguments.size()), argv.data(), &c);
+}
+}
+
+int main(int argc, char** argv) {
+    const bool selfTest = argc >= 2 && !std::strcmp(argv[1], "--selftest");
+    if (!selfTest && argc != 4) {
+        std::fprintf(stderr, "usage: %s --selftest [SECONDS] | FILES_DIR RUN_ID LIBRARY\n", argv[0]);
+        return 2;
+    }
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "512"); // the runtime keeps about 2048 frames queued: four periods
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) { std::fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
+    std::fprintf(stderr, "video driver: %s\n", SDL_GetCurrentVideoDriver());
+    int joysticks = 0;
+    if (SDL_JoystickID* ids = SDL_GetJoysticks(&joysticks)) {
+        for (int i = 0; i < joysticks; ++i)
+            std::fprintf(stderr, "joystick: %s %04x:%04x gamepad=%d\n", SDL_GetJoystickNameForID(ids[i]), SDL_GetJoystickVendorForID(ids[i]),
+                         SDL_GetJoystickProductForID(ids[i]), int(SDL_IsGamepad(ids[i])));
+        SDL_free(ids);
+    }
+    if (!joysticks) std::fprintf(stderr, "joystick: none\n");
+    window.sdl = SDL_CreateWindow("FivePocket", 1280, 720, SDL_WINDOW_VULKAN | SDL_WINDOW_FULLSCREEN | SDL_WINDOW_HIGH_PIXEL_DENSITY);
+    if (!window.sdl) { std::fprintf(stderr, "window: %s\n", SDL_GetError()); return 1; }
+    SDL_HideCursor();
+    SDL_DisableScreenSaver();
+    SDL_SyncWindow(window.sdl);
+    updateSize();
+    const char* base = SDL_GetBasePath();
+    const std::string shim = std::string(base ? base : "./") + "libfivepocket_vk.so";
+    void* vulkan = dlopen(shim.c_str(), RTLD_NOW | RTLD_LOCAL);
+    if (!vulkan) { std::fprintf(stderr, "Vulkan shim: %s\n", dlerror()); return 1; }
+
+    std::thread worker([&] {
+        result = selfTest ? runSelfTest(window, vulkan, argc >= 3 ? std::atof(argv[2]) : 5.0)
+                          : runGame(argv[1], argv[2], argv[3], vulkan);
+        finished = true;
+    });
+    pad.log = selfTest;
+    SDL_Gamepad* active = nullptr;
+    while (!finished) {
+        SDL_Event e;
+        while (SDL_WaitEventTimeout(&e, 4)) {
+            if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) updateSize();
+            else if (e.type == SDL_EVENT_GAMEPAD_ADDED && !active) {
+                active = SDL_OpenGamepad(e.gdevice.which);
+                if (active) std::fprintf(stderr, "controller: %s\n", SDL_GetGamepadName(active));
+            } else if (e.type == SDL_EVENT_GAMEPAD_REMOVED && active && e.gdevice.which == SDL_GetGamepadID(active)) {
+                SDL_CloseGamepad(active);
+                active = nullptr;
+            } else if (e.type == SDL_EVENT_QUIT) {
+                std::fflush(nullptr);
+                std::_Exit(0); // the library runs one game per process and has no stop call; Android ends the process too
+            }
+            pad.refresh(active);
+        }
+    }
+    worker.join();
+    if (active) SDL_CloseGamepad(active);
+    if (selfTest) { SDL_DestroyWindow(window.sdl); SDL_Quit(); return result; }
+    std::fprintf(stderr, "the game library returned %d\n", result.load());
+    std::fflush(nullptr);
+    std::_Exit(result); // (its threads may still hold the window)
+}
