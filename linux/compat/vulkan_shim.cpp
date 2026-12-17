@@ -2,6 +2,7 @@
 // libfivepocket_vk.so: offered to the game library as its Vulkan loader (recomp_vk_loader_v1). It is linked to
 // libvulkan.so.1, so dlsym on its handle finds every Vulkan function there, except the ones below: they present the
 // Android window-surface extension the runtime asks for and make an SDL3 window's surface instead.
+#include "straighten.h"
 #include <vulkan/vulkan.h>
 #include <vulkan/vulkan_android.h>
 #include <android/log.h>
@@ -9,6 +10,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
 #include <dlfcn.h>
+#include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <unordered_map>
@@ -106,11 +108,31 @@ static VKAPI_ATTR VkResult VKAPI_CALL surfaceCapabilities(VkPhysicalDevice devic
     return r;
 }
 
+// The shaders with a state machine in them go to the driver as plain nested branches (straighten.h). FIVEDECK_STRAIGHTEN=0: as they are.
+#ifndef FIVEDECK_DRAW_TRACE
+EXPORT VKAPI_ATTR VkResult VKAPI_CALL vkCreateShaderModule(VkDevice device, const VkShaderModuleCreateInfo* info, const VkAllocationCallbacks* a, VkShaderModule* out) {
+    static const auto next = real<PFN_vkCreateShaderModule>("vkCreateShaderModule");
+    static const bool on = [] { const char* v = std::getenv("FIVEDECK_STRAIGHTEN"); return !v || std::strcmp(v, "0"); }();
+    if (!next) return VK_ERROR_INITIALIZATION_FAILED;
+    if (on) try {
+        if (const auto words = fivedeck::straighten(info->pCode, info->codeSize / 4); !words.empty()) { VkShaderModuleCreateInfo own = *info; own.pCode = words.data(); own.codeSize = words.size() * 4; return next(device, &own, a, out); }
+    } catch (...) {}
+    return next(device, info, a, out);
+}
+EXPORT VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetDeviceProcAddr(VkDevice device, const char* name) {
+    static const auto next = real<PFN_vkGetDeviceProcAddr>("vkGetDeviceProcAddr");
+    return !std::strcmp(name, "vkCreateShaderModule") ? reinterpret_cast<PFN_vkVoidFunction>(vkCreateShaderModule) : !std::strcmp(name, "vkGetDeviceProcAddr") ? reinterpret_cast<PFN_vkVoidFunction>(vkGetDeviceProcAddr) : next ? next(device, name) : nullptr;
+}
+#endif
 EXPORT VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(VkInstance instance, const char* name) {
     static const auto next = real<PFN_vkGetInstanceProcAddr>("vkGetInstanceProcAddr");
 #define OWN(text, function) if (!std::strcmp(name, text)) return reinterpret_cast<PFN_vkVoidFunction>(function)
     OWN("vkGetInstanceProcAddr", vkGetInstanceProcAddr);
     OWN("vkCreateInstance", vkCreateInstance);
+#ifndef FIVEDECK_DRAW_TRACE
+    OWN("vkCreateShaderModule", vkCreateShaderModule);
+    OWN("vkGetDeviceProcAddr", vkGetDeviceProcAddr);
+#endif
     OWN("vkEnumerateInstanceExtensionProperties", vkEnumerateInstanceExtensionProperties);
     OWN("vkCreateAndroidSurfaceKHR", createSurface);
     OWN("vkDestroySurfaceKHR", destroySurface);

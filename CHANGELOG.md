@@ -7,6 +7,9 @@
 - Microsoft's shader compiler built for ARM64 Linux from its sources.
 - The translated game compiles and links for ARM64 Linux, starts and plays.
 - Launcher with a sunset, night and day scene drawn by the GPU: story, local online, free mode, and the settings of FivePocket's launcher.
+- Freezes of 0.1 to 0.5 seconds near glass are gone: 287 shaders that Mesa's Turnip ran very slowly are rewritten while they load,
+  with the same results (`linux/compat/straighten.h`).
+- Snow and other GPU particles no longer turn into long triangles (built, not yet confirmed in the game).
 - Closing the game early no longer costs the next start its saved pipelines.
 - New icon and first screen concepts.
 - Removed FivePocket's Android and iOS apps, editions, downloads and guides; FiveDeck does not use them.

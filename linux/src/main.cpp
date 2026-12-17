@@ -58,6 +58,8 @@ public:
             now.leftY = std::int16_t(~SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY)); // SDL: down is positive; Xbox: up is
             now.rightY = std::int16_t(~SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY));
         }
+        static const char* const turn = std::getenv("FIVEDECK_TEST_TURN"); // measurements: from this second on the camera swings by itself
+        if (turn) if (const double t = SDL_GetTicks() / 1000.0 - std::atof(turn); t > 0) now.rightX = std::int16_t(24000 * std::sin(t * .8));
         std::lock_guard guard(lock_);
         now.packet = state_.packet;
         if (std::memcmp(&now, &state_, sizeof now) || connected_ != (pad != nullptr)) ++now.packet;
@@ -146,6 +148,9 @@ int main(int argc, char** argv) {
     if (mode < 0) { std::fprintf(stderr, "unknown play mode: %s\n", modeName); return 2; }
     if (mode && !hasStorySave(argv[1])) { std::fprintf(stderr, "%s needs a story save to start from: play the story until its first save\n", modeName); return 3; }
     const bool launcher = argc == 5 && !std::strcmp(modeName, "menu"); // FILES_DIR RUN_ID LIBRARY menu: the home screen, which then starts the game
+    // Mesa's Turnip driver draws each pass in tiles or straight to memory. Its usual guess picks the slow way for many of this game's passes
+    // (GPU time 12 ms or 30 to 100 ms for the same scene); "profiled" measures both. A value set from outside stays.
+    setenv("TU_AUTOTUNE_ALGO", "profiled", 0);
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, "512"); // the runtime keeps about 2048 frames queued: four periods
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) { std::fprintf(stderr, "SDL: %s\n", SDL_GetError()); return 1; }
