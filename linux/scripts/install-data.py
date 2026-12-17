@@ -105,6 +105,9 @@ if not target.is_file() or target.read_bytes() != request:
 for name in config['switches']:
     s = root / name
     if not s.exists() and name != 'diag-fps-overlay': s.touch()
+# FiveDeck's own choice: lamps and sparks mark their area with the two stencil bits they need and keep the rest. The full mark also wiped the
+# bits that say "this is a person", so the last pass over people left out a dark patch with straight edges.
+(root / 'diag-force-no-depth-bounds').touch()
 (files / 'settings/language.txt').write_text(a.language + '\n')
 (files / 'settings/run-id.txt').write_text(config['startRequest']['runId'] + '\n')
 if absent: print('MISSING', *[str(p.relative_to(files)) for p in absent], sep='\n  '); sys.exit(3)

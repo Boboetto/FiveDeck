@@ -2,6 +2,7 @@
 // fivepocket-linux: opens a window, hands it with the controller and the Vulkan loader to the game library and runs it.
 //   fivepocket-linux --selftest [SECONDS]            window + Vulkan + audio + controller, no game needed
 //   fivepocket-linux FILES_DIR RUN_ID LIBRARY        the game: FILES_DIR/private-trace/run-RUN_ID/arguments.bin
+#include "huge_text.h"
 #include "home.h"
 #include "private_trace_api.h"
 #include "private_trace_arguments.h"
@@ -62,7 +63,7 @@ public:
         static const char* const turn = std::getenv("FIVEDECK_TEST_TURN"); static const char* const script = std::getenv("FIVEDECK_TEST_PAD");
         if (turn) if (const double t = SDL_GetTicks() / 1000.0 - std::atof(turn); t > 0) now.rightX = std::int16_t(24000 * std::sin(t * .8));
         if (script) if (std::FILE* f = std::fopen(script, "r")) {
-            int v[7]{}; if (std::fscanf(f, "%d %d %d %d %d %d %d", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6) >= 4) { now.leftX = std::int16_t(v[0]); now.leftY = std::int16_t(v[1]); now.rightX = std::int16_t(v[2]); now.rightY = std::int16_t(v[3]); now.buttons |= std::uint16_t(v[4]); if (v[5]) now.leftTrigger = std::uint8_t(v[5]); if (v[6]) now.rightTrigger = std::uint8_t(v[6]); }
+            int v[7]{}; if (std::fscanf(f, "%d %d %d %d %d %d %d", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6) >= 4) { if (v[0] || v[1]) { now.leftX = std::int16_t(v[0]); now.leftY = std::int16_t(v[1]); } if (v[2] || v[3]) { now.rightX = std::int16_t(v[2]); now.rightY = std::int16_t(v[3]); } now.buttons |= std::uint16_t(v[4]); if (v[5]) now.leftTrigger = std::uint8_t(v[5]); if (v[6]) now.rightTrigger = std::uint8_t(v[6]); }
             std::fclose(f);
         }
         std::lock_guard guard(lock_);
@@ -113,6 +114,7 @@ int runGame(const std::string& files, const std::string& id, const std::string& 
     }
     void* library = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
     if (!library) { std::fprintf(stderr, "game library: %s\n", dlerror()); return 2; }
+    fivedeck::hugeText(library);
     if (auto offer = reinterpret_cast<int (*)(void*)>(dlsym(library, "recomp_vk_loader_v1")); !offer || offer(vulkan) != 1) {
         std::fprintf(stderr, "the game library did not take the Vulkan loader\n");
         return 2;
