@@ -20,6 +20,11 @@ add_library(fivepocket_vk SHARED compat/vulkan_shim.cpp compat/compat.cpp)
 target_include_directories(fivepocket_vk PRIVATE compat/include)
 # --no-as-needed: libvulkan must stay a dependency, dlsym on this library's handle looks the other functions up there
 target_link_libraries(fivepocket_vk PRIVATE SDL3::SDL3 "-Wl,--no-as-needed" Vulkan::Vulkan ${CMAKE_DL_LIBS})
+# developers only: "cmake --build ... --target fivepocket_vk_trace"
+add_library(fivepocket_vk_trace SHARED EXCLUDE_FROM_ALL compat/draw_trace.cpp compat/compat.cpp)
+target_include_directories(fivepocket_vk_trace PRIVATE compat/include)
+target_link_libraries(fivepocket_vk_trace PRIVATE SDL3::SDL3 "-Wl,--no-as-needed" Vulkan::Vulkan ${CMAKE_DL_LIBS})
+
 find_program(GLSLC glslc REQUIRED)
 find_package(SDL3_ttf REQUIRED)
 add_custom_command(OUTPUT overlay_frag.inc DEPENDS src/scene/overlay.frag VERBATIM

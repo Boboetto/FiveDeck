@@ -35,6 +35,19 @@ given = [('supplied:cor02', B / 'tools/own_disc/xma_decoder/cor02'), ('supplied:
 if a.chunks: later |= {rel[len(FROZEN) + 1:] for rel in manifest['inputs'] if rel.startswith(FROZEN + '/native-packs/')}
 origins = portable_compile.lay_out(manifest, FROZEN, G, stages, given, later)
 print(len(origins), 'inputs in place, every one with the expected SHA-256', flush=True)
+# FiveDeck's own changes to FivePocket's runtime, made after its files were checked: unit -> (text, its replacement), each found exactly once
+EDITS = {'generic_renderer.cpp': [
+    # The state of GPU particles (snow, sparks) is gathered from the pictures the GPU wrote. A stream whose components the vertex shader itself
+    # reorders (shaderFeed) was refused and read from old memory instead: long triangles across the screen. The shader reorders the gathered
+    # values just as it does the fetched ones.
+    ('f.expAdjust || at.convert || at.shaderConvert || at.shaderFeed!=0x688 || at.offset || stride[b]!=8)return "fetch-format";',
+     'f.expAdjust || at.convert || at.shaderConvert || at.offset || stride[b]!=8)return "fetch-format";')]}
+for name, changes in EDITS.items():
+    path = next(G.glob('compile/attempts/*/src/' + name)); text = path.read_text()
+    for old, new in changes:
+        if text.count(old) != 1: sys.exit(f'{name}: the text to change is there {text.count(old)} times')
+        text = text.replace(old, new)
+    path.unlink(); path.write_text(text)   # (a new file: the checked one may be a link)
 tr = replay_build.Translator(manifest, str(B), '/usr', [(FROZEN, str(G))])
 TARGET = ['--target=aarch64-redhat-linux', f'--sysroot={a.sysroot}']
 ANDROID = re.compile(r'--target=.*|--sysroot=.*|-DANDROID|-Werror.*|-no-canonical-prefixes|-static-libstdc\+\+')
@@ -52,7 +65,7 @@ cwd = tr.word(manifest['cwd']); os.makedirs(cwd, exist_ok=True)
 compat = hashlib.sha256(b''.join(p.read_bytes() for p in sorted((a.port / 'compat/include').rglob('*.h')))).hexdigest()
 def build(u):
     words, obj = command(u), Path(tr.word(u['object']))
-    key = hashlib.sha256(json.dumps([words, compat]).encode()).hexdigest()
+    key = hashlib.sha256(json.dumps([words, compat, *([EDITS[u['name']]] if u['name'] in EDITS else [])]).encode()).hexdigest()
     if state.get(u['name']) == key and obj.is_file(): return u['name'], key, 0, ''
     obj.parent.mkdir(parents=True, exist_ok=True); t = time.time()
     r = subprocess.run(words, cwd=cwd, capture_output=True, text=True)
