@@ -31,7 +31,7 @@ Tested on a Retroid Pocket 6 (Snapdragon 8 Gen 2) with ArmadaOS.
 
 | | |
 |---|---|
-| The game | starts and plays from the beginning of the story, 25 to 60 fps; drops and short freezes are being worked on |
+| The game | starts and plays from the beginning of the story; 30 fps cap by default, up to 60. Dark hard-edged areas on characters and short first-time hitches are known |
 | Launcher | story, local online, free mode and all of FivePocket's picture, frame rate and world settings |
 | Audio output, built-in controller | work |
 | Reading the discs and translating the game's code | works on the console, identical to the PC's result |

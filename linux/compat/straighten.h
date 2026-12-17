@@ -56,6 +56,7 @@ inline Words straighten(const std::uint32_t* code, std::size_t count) {
         else if ((op >= Branch && op <= Unreachable) || op == Terminate) b.end = std::move(i); else b.body.push_back(std::move(i));
     }
     if (functions != 1 || loops != 1) return {};
+    for (const Ins& i : prefix) if (i.op == 15 && i.a[0] != 4) return {}; // pixel shaders only: they are the slow ones
     std::unordered_map<std::uint32_t, std::size_t> at; std::unordered_map<std::uint32_t, std::uint32_t> number; std::map<std::uint32_t, std::uint32_t> pointers;
     for (std::size_t i = 0; i < blocks.size(); ++i) { at[blocks[i].id] = i; if (!blocks[i].end.op) return {}; }
     for (const Ins& i : prefix) { if (i.op == Constant && i.a.size() == 3) number[i.a[1]] = i.a[2]; if (i.op == TypePointer && i.a[1] == 7) pointers[i.a[2]] = i.a[0]; }
