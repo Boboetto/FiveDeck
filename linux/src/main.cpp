@@ -58,8 +58,13 @@ public:
             now.leftY = std::int16_t(~SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY)); // SDL: down is positive; Xbox: up is
             now.rightY = std::int16_t(~SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_RIGHTY));
         }
-        static const char* const turn = std::getenv("FIVEDECK_TEST_TURN"); // measurements: from this second on the camera swings by itself
+        // Tests: FIVEDECK_TEST_PAD names a file "LX LY RX RY BUTTONS LT RT" that is followed while it changes; FIVEDECK_TEST_TURN swings the camera from that second on
+        static const char* const turn = std::getenv("FIVEDECK_TEST_TURN"); static const char* const script = std::getenv("FIVEDECK_TEST_PAD");
         if (turn) if (const double t = SDL_GetTicks() / 1000.0 - std::atof(turn); t > 0) now.rightX = std::int16_t(24000 * std::sin(t * .8));
+        if (script) if (std::FILE* f = std::fopen(script, "r")) {
+            int v[7]{}; if (std::fscanf(f, "%d %d %d %d %d %d %d", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6) >= 4) { now.leftX = std::int16_t(v[0]); now.leftY = std::int16_t(v[1]); now.rightX = std::int16_t(v[2]); now.rightY = std::int16_t(v[3]); now.buttons |= std::uint16_t(v[4]); if (v[5]) now.leftTrigger = std::uint8_t(v[5]); if (v[6]) now.rightTrigger = std::uint8_t(v[6]); }
+            std::fclose(f);
+        }
         std::lock_guard guard(lock_);
         now.packet = state_.packet;
         if (std::memcmp(&now, &state_, sizeof now) || connected_ != (pad != nullptr)) ++now.packet;
@@ -202,6 +207,7 @@ int main(int argc, char** argv) {
             if (home) home->event(e);
             pad.refresh(active);
         }
+        if (std::getenv("FIVEDECK_TEST_PAD") || std::getenv("FIVEDECK_TEST_TURN")) pad.refresh(active); // (a test's input comes without events)
     }
     worker.join();
     if (active) SDL_CloseGamepad(active);

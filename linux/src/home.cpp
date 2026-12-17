@@ -14,7 +14,7 @@ constexpr Language Languages[] = {{"american", "English"}, {"french", "Français
 // The settings FivePocket's launcher had, with its values and its files (RuntimeMapping.java). The first entry is the preset.
 enum { Preset, Cap, Render, Scaler, Sharpness, Generation, Counter, Traffic, People, Parked, Spots, Distance, Lang, Count };
 constexpr const char* Keys[Count] = {"preset", "cap", "render", "scaler", "sharpness", "generation", "counter", "vehicles", "peds", "parked", "scenario", "lod", "language"};
-constexpr int Defaults[Count] = {3, 1, 3, 0, 2, 0, 0, 100, 100, 100, 100, 100, 0};
+constexpr int Defaults[Count] = {1, 3, 3, 0, 2, 0, 0, 100, 100, 100, 100, 100, 0};
 constexpr const char* Caps[] = {"off", "60 fps", "40 fps", "30 fps", "24 fps", "auto"}; constexpr const char* CapFiles[] = {nullptr, nullptr, "diag-pace-40", "diag-pace-30", "diag-pace-24", "diag-pace-auto"};
 constexpr int Percents[] = {50, 75, 88, 100, 115, 125, 150}; constexpr const char* Sizes[] = {"50 %  640x360", "75 %  960x540", "88 %  1120x630", "100 %  1280x720", "115 %  1440x810", "125 %  1600x900", "150 %  1920x1080"};
 constexpr const char* Scalers[] = {"FSR 1", "Snapdragon GSR 1", "Bicubic", "Nearest"}; constexpr const char* ScalerWords[] = {"fsr1", "gsr1", "cubic", "nearest"};
@@ -63,7 +63,7 @@ bool hasStorySave(const std::string& files) { // as FivePocket's launcher looks:
 Home::Home(std::string files, std::string assets, Overlay& overlay) : files_(std::move(files)), assets_(std::move(assets)), overlay_(overlay) {
     if (!TTF_Init() || !(loud = TTF_OpenFont((assets_ + "/NotoSans-ExtraCondensedBlackItalic.ttf").c_str(), 40)) || !(font = TTF_OpenFont((assets_ + "/NotoSans-CondensedSemiBold.ttf").c_str(), 40))) { SDL_Log("font: %s", SDL_GetError()); return; }
     surface_ = SDL_CreateSurface(Overlay::Width, Overlay::Height, SDL_PIXELFORMAT_RGBA32);
-    load(); saved_ = hasStorySave(files_);
+    load(); saved_ = hasStorySave(files_); if (!std::filesystem::exists(files_ + "/settings/fivedeck.txt")) apply(); // the first start: the defaults, 30 fps
     if (surface_) draw();
 }
 Home::~Home() { SDL_DestroySurface(surface_); if (loud) TTF_CloseFont(loud); if (font) TTF_CloseFont(font); TTF_Quit(); }
@@ -96,7 +96,7 @@ Home::Row Home::row(int i) const {
     const int v = value_[i]; const auto share = [&](const char* a, const char* b, const char* c, const char* d, int low) { return Row{T(a, b), std::to_string(v) + " %", T(c, d), float(v - low) / float(100 - low)}; };
     const std::string presets[] = {T("Personalizzate", "Custom"), T("Batteria", "Battery"), T("Adattive", "Adaptive"), T("Massime", "Max")}, made[] = {T("No", "Off"), T("Tra i fotogrammi", "In between"), T("Previsti", "Predicted")};
     switch (i) {
-    case Preset: return {T("Prestazioni", "Performance"), presets[v], T("Batteria: 30 fps. Adattive: il limite segue la scena. Massime: fino a 60 fps.", "Battery: 30 fps. Adaptive: the cap follows the scene. Max: up to 60 fps.")};
+    case Preset: return {T("Prestazioni", "Performance"), presets[v], T("Batteria: 30 fps. Adattive: il limite segue la scena. Massime: fino a 60 fps, più calore.", "Battery: 30 fps. Adaptive: the cap follows the scene. Max: up to 60 fps, more heat.")};
     case Cap: return {T("Limite fotogrammi", "Frame rate cap"), v == 0 ? T("Nessuno", "None") : v == 5 ? T("Automatico", "Automatic") : Caps[v], T("30 o 40 fps danno un ritmo più costante nelle scene pesanti, con meno calore.", "30 or 40 fps keep a steadier pace in heavy scenes, with less heat.")};
     case Generation: return {T("Fotogrammi generati", "Frame generation"), made[v], T("Sperimentale: immagini aggiunte tra quelle vere. Può mostrare difetti.", "Experimental: pictures added to the real ones. It can show flaws.")};
     case Counter: return {T("Contatore fps", "Frame rate counter"), v ? T("Sì", "On") : T("No", "Off"), T("Mostra i fotogrammi al secondo durante il gioco.", "Shows the frames per second while you play.")};
