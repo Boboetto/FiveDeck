@@ -27,7 +27,9 @@ Russian, Korean and Chinese.
 
 ## What works today
 
-Tested on a Retroid Pocket 6 (Snapdragon 8 Gen 2) with ArmadaOS.
+**Status: fully working.** The game runs perfectly on a Retroid Pocket 6 (Snapdragon 8 Gen 2) with ArmadaOS.
+
+<p align="center"><img src="docs/images/gameplay-rp6.jpg" width="860" alt="GTA V running with FiveDeck on a Retroid Pocket 6: a night street race in Vinewood"></p>
 
 | | |
 |---|---|
