@@ -18,9 +18,9 @@ That is the goal: one Flatpak, no PC.
 The setup screen goes away only after the installation is complete and checked. If something fails, it stays, says what is wrong and
 continues from where it stopped.
 
-| Setup (concept) | Home (concept) |
+| Setup (concept) | Launcher on the Retroid Pocket 6 |
 |---|---|
-| <img src="docs/images/setup-concept.png" width="420" alt="Concept of the setup screen: two discs and the language"> | <img src="docs/images/home-concept.png" width="420" alt="Concept of the home screen with a Play button"> |
+| <img src="docs/images/setup-concept.png" width="420" alt="Concept of the setup screen: two discs and the language"> | <img src="docs/images/launcher-rp6.png" width="420" alt="FiveDeck 0.2.0 launcher on the Retroid Pocket 6: Story, Local online, Free mode, Settings, Exit"> |
 
 Text and subtitles come in the languages on the discs: English, French, German, Italian, Spanish, Mexican Spanish, Portuguese, Polish,
 Russian, Korean and Chinese.
