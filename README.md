@@ -50,6 +50,16 @@ Other ArmadaOS handhelds are untested. Details and build steps for developers: [
 - Use only discs you own. Do not ask for, link or share disc images here.
 - Never share what FiveDeck makes from your discs: translated code, shaders, caches or saves. See [LEGAL.md](LEGAL.md).
 
+## ☕ Support
+
+This project is free and made in my spare time. If it helped you, a donation keeps me updating it, fixing it on new ArmadaOS / Proton / FEX / Mesa versions and starting new ports for ARM64 Linux handhelds:
+
+<a href="https://paypal.me/JuanEbbasta"><img src="https://img.shields.io/badge/Donate-PayPal-00457C?style=for-the-badge&logo=paypal&logoColor=white" alt="Donate with PayPal"></a>
+
+A ⭐ or a bug report with logs helps too. Thank you! 💜
+
+🇮🇹 Ti è stato utile? Puoi supportarmi su [paypal.me/JuanEbbasta](https://paypal.me/JuanEbbasta).
+
 ## Credits and licence
 
 FiveDeck is a fork of [FivePocket](https://github.com/marcm0de/FivePocket) by marcm0de and its contributors, who wrote the runtime, the
