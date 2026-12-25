@@ -66,5 +66,7 @@ FiveDeck is a fork of [FivePocket](https://github.com/marcm0de/FivePocket) by ma
 renderer and the disc builder it stands on. Please report FiveDeck's problems here, not to them. Everyone else whose work is used is named
 in [CREDITS.md](CREDITS.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
+FiveDeck is developed with the help of [Claude Code](https://claude.com/claude-code).
+
 Free software under the [GNU GPL, version 3 or later](COPYING). FiveDeck is an independent fan project, not affiliated with or endorsed by the
 game's publisher or developer, Microsoft, ArmadaOS, Retroid, Valve or FivePocket's author. All trademarks belong to their owners.
